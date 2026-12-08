@@ -30,26 +30,30 @@ async function dbSet(key, value) {
   });
 }
 
-// Quiz: 2 Boards, je Kategorien mit 5 Feldern (Frage, Bild, Lösung).
-const ROWS = 5;
+// Quiz: 2 Boards. Board 1: 4 Zeilen mit frei wählbaren Punkten, Board 2: 5 Zeilen mit 200–1000.
+// Jede Kategorie hat pro Zeile ein Feld (Frage, Bild, Lösung).
 const DEFAULT_CATEGORIES = 5;
+const BOARD1_VALUES = [100, 200, 300, 400];
+const BOARD2_VALUES = [200, 400, 600, 800, 1000];
 
-function emptyCategory() {
-  return { name: '', clues: Array.from({ length: ROWS }, () => ({ q: '', img: '', a: '' })) };
+function emptyClue() { return { q: '', img: '', a: '' }; }
+
+function emptyCategory(rows) {
+  return { name: '', clues: Array.from({ length: rows }, emptyClue) };
 }
 
 function emptyQuiz() {
   return {
-    version: 1,
-    boards: [0, 1].map(() => ({
-      categories: Array.from({ length: DEFAULT_CATEGORIES }, emptyCategory),
+    version: 2,
+    boards: [BOARD1_VALUES, BOARD2_VALUES].map(values => ({
+      values: [...values],
+      categories: Array.from({ length: DEFAULT_CATEGORIES }, () => emptyCategory(values.length)),
     })),
   };
 }
 
-// Board 1: 100–500, Board 2: doppelt.
-function clueValue(boardIndex, row) {
-  return (row + 1) * 100 * (boardIndex + 1);
+function clueValue(quiz, boardIndex, row) {
+  return quiz.boards[boardIndex].values[row];
 }
 
 // Ein Feld zählt nur, wenn es eine Frage oder ein Bild hat.
@@ -58,16 +62,33 @@ function isClueFilled(clue) {
 }
 
 function isValidQuiz(q) {
-  return q && Array.isArray(q.boards) && q.boards.length === 2 &&
+  return Boolean(q && Array.isArray(q.boards) && q.boards.length === 2 &&
     q.boards.every(b => Array.isArray(b.categories) &&
-      b.categories.every(c => typeof c.name === 'string' && Array.isArray(c.clues) && c.clues.length === ROWS));
+      b.categories.every(c => typeof c.name === 'string' && Array.isArray(c.clues))));
 }
 
-async function loadQuiz() { return (await dbGet('quiz')) || emptyQuiz(); }
+// Ältere Quizze (5 Zeilen auf beiden Boards, feste Werte) ins neue Format bringen.
+// Steht auf Board 1 schon etwas in der 5. Zeile, bleibt sie erhalten (mit 500 Punkten).
+function upgradeQuiz(q) {
+  if (q.version >= 2) return q;
+  const [b1, b2] = q.boards;
+  const fifthUsed = b1.categories.some(c => c.clues[4] && isClueFilled(c.clues[4]));
+  b1.values = fifthUsed ? [...BOARD1_VALUES, 500] : [...BOARD1_VALUES];
+  b1.categories.forEach(c => { c.clues = c.clues.slice(0, b1.values.length); });
+  b2.values = [...BOARD2_VALUES];
+  q.version = 2;
+  return q;
+}
+
+async function loadQuiz() { const q = await dbGet('quiz'); return q ? upgradeQuiz(q) : emptyQuiz(); }
 async function saveQuiz(quiz) { await dbSet('quiz', quiz); }
 
 // Laufendes Spiel, damit ein Neuladen des Moderatorfensters nichts verliert.
-async function loadSession() { return dbGet('session'); }
+async function loadSession() {
+  const session = await dbGet('session');
+  if (session && session.quiz) upgradeQuiz(session.quiz);
+  return session;
+}
 async function saveSession(session) { await dbSet('session', session); }
 
 const MIN_PLAYERS = 2;

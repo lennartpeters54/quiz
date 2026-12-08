@@ -76,7 +76,7 @@ function renderClue(clue, row) {
   }
   renderImage();
 
-  wrap.append(el('strong', { textContent: clueValue(board, row) + ' Punkte' }), q, imgRow, a);
+  wrap.append(el('strong', { textContent: clueValue(quiz, board, row) + ' Punkte' }), q, imgRow, a);
   return wrap;
 }
 
@@ -84,6 +84,7 @@ function render() {
   $('tab0').disabled = board === 0;
   $('tab1').disabled = board === 1;
   $('boardTitle').textContent = board === 0 ? 'Board 1' : 'Board 2 (doppelte Punkte)';
+  renderValues();
   const cats = quiz.boards[board].categories;
   $('categories').replaceChildren(...cats.map((cat, ci) => {
     const name = el('input', { type: 'text', value: cat.name, placeholder: 'Name der Kategorie',
@@ -103,10 +104,33 @@ function render() {
   $('addCategory').disabled = cats.length >= MAX_CATEGORIES;
 }
 
+// Punkte pro Zeile: auf Board 1 frei wählbar, auf Board 2 fest.
+function renderValues() {
+  const values = quiz.boards[board].values;
+  if (board === 1) {
+    $('values').replaceChildren(el('span', { className: 'muted', textContent: `Punkte pro Zeile: ${values.join(' · ')}` }));
+    return;
+  }
+  $('values').replaceChildren(el('span', { className: 'muted', textContent: 'Punkte pro Zeile:' }), ...values.map((v, row) => {
+    const input = el('input', { type: 'number', min: 10, step: 10, value: v, required: true, attrs: { 'aria-label': `Punkte Zeile ${row + 1}` } });
+    input.onchange = () => {
+      const n = Math.round(Number(input.value) / 10) * 10;
+      if (!(n >= 10)) { input.value = values[row]; return setStatus('Punkte müssen mindestens 10 sein.', true); }
+      values[row] = n;
+      input.value = n;
+      document.querySelectorAll('#categories .clue strong').forEach((label, i) => {
+        if (i % values.length === row) label.textContent = n + ' Punkte';
+      });
+      scheduleSave();
+    };
+    return input;
+  }));
+}
+
 $('tab0').onclick = () => { board = 0; render(); };
 $('tab1').onclick = () => { board = 1; render(); };
 $('addCategory').onclick = () => {
-  quiz.boards[board].categories.push(emptyCategory());
+  quiz.boards[board].categories.push(emptyCategory(quiz.boards[board].values.length));
   render();
   scheduleSave();
 };
@@ -130,11 +154,13 @@ $('import').onchange = async () => {
   }
   if (!isValidQuiz(data)) return setStatus('Die Datei ist keine Quiz-Datei.', true);
   if (!confirm('Alle aktuellen Fragen durch die Datei ersetzen?')) return;
-  quiz = data;
+  quiz = upgradeQuiz(data);
   board = 0;
   render();
   await saveQuiz(quiz);
   setStatus('Importiert');
 };
 
-loadQuiz().then(q => { quiz = q; render(); });
+$('changePassword').onclick = () => setPassword('change');
+
+unlock().then(loadQuiz).then(q => { quiz = q; render(); });

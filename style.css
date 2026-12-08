@@ -72,3 +72,9 @@ button.cell:disabled { opacity: 1; }
 .score .pts { font-family: var(--serif); font-weight: 700; font-variant-numeric: lining-nums; }
 .score.active { background: var(--c); color: var(--bg); }
 .score.turn .name { text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 3px; }
+
+/* Passwortsperre */
+.lock-overlay { position: fixed; inset: 0; z-index: 10; background: var(--bg); display: flex; align-items: center; justify-content: center; padding: 1rem; }
+.lock { width: min(100%, 24rem); }
+input[type=password] { width: 100%; font: inherit; color: var(--text); background: var(--head); border: 1px solid #2B6E55; border-radius: 8px; padding: .5rem .65rem; min-height: 44px; }
+.lock .error:empty { display: none; }

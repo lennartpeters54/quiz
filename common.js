@@ -44,14 +44,15 @@ function roundTitle(s) { return s.round === 0 ? 'Runde 1' : 'Runde 2 · doppelte
 // Board als Raster. onPick macht die Felder klickbar (Moderator).
 function renderBoard(s, onPick) {
   const cats = s.quiz.boards[s.round].categories;
+  const rows = s.quiz.boards[s.round].values.length;
   const board = el('div', { className: 'board' });
   board.style.gridTemplateColumns = `repeat(${cats.length}, minmax(0, 1fr))`;
-  board.style.gridTemplateRows = `auto repeat(${ROWS}, minmax(0, 1fr))`;
+  board.style.gridTemplateRows = `auto repeat(${rows}, minmax(0, 1fr))`;
   cats.forEach(cat => board.append(el('div', { className: 'cat', textContent: cat.name })));
-  for (let row = 0; row < ROWS; row++) {
+  for (let row = 0; row < rows; row++) {
     cats.forEach((cat, c) => {
       const open = isClueFilled(cat.clues[row]) && !s.used[`${s.round}-${c}-${row}`];
-      const value = clueValue(s.round, row);
+      const value = clueValue(s.quiz, s.round, row);
       const cell = el(onPick ? 'button' : 'div', {
         className: 'cell' + (open ? '' : ' used'),
         textContent: open ? value : '',

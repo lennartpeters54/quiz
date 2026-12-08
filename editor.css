@@ -6,3 +6,4 @@ fieldset .row:first-of-type input { flex: 1; min-width: 12rem; }
 .clue strong { font-family: var(--serif); color: var(--gold); }
 .clue img { max-width: 12rem; max-height: 8rem; border-radius: 8px; }
 #tab0:disabled, #tab1:disabled { opacity: 1; background: var(--gold); color: var(--bg); }
+.values input { width: 6rem; font: inherit; color: var(--text); background: var(--head); border: 1px solid #2B6E55; border-radius: 8px; padding: .5rem .65rem; min-height: 44px; }

@@ -43,7 +43,7 @@ function startGame() {
 }
 
 function pick(c, row) {
-  s.clue = { c, row, value: clueValue(s.round, row), answering: s.players[s.turn].id, wrong: [], buzzOpen: false, revealed: false };
+  s.clue = { c, row, value: clueValue(s.quiz, s.round, row), answering: s.players[s.turn].id, wrong: [], buzzOpen: false, revealed: false };
   s.phase = 'clue';
   update();
 }
@@ -361,6 +361,7 @@ function render() {
 }
 
 (async () => {
+  await unlock();
   quiz = await loadQuiz();
   s = (await loadSession()) || newSession();
   update();

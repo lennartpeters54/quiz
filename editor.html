@@ -11,7 +11,7 @@
 </head>
 <body>
 <div class="page">
-  <nav><a href="index.html">Start</a> <a href="host.html">Spiel starten</a></nav>
+  <nav class="row"><a href="index.html">Start</a> <a href="host.html">Spiel starten</a> <button id="changePassword" class="small" type="button">Passwort ändern</button></nav>
   <h1>Fragen-Editor</h1>
   <div class="row">
     <button id="tab0">Board 1</button>
@@ -24,11 +24,13 @@
     <input type="file" id="import" accept=".json,application/json" hidden>
   </div>
   <h2 id="boardTitle"></h2>
+  <div id="values" class="row values"></div>
   <div id="categories" class="categories"></div>
   <div><button id="addCategory">Kategorie hinzufügen</button></div>
 </div>
 <script src="store.js"></script>
 <script src="common.js"></script>
+<script src="lock.js"></script>
 <script src="editor.js"></script>
 </body>
 </html>
