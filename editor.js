@@ -1,5 +1,6 @@
 const MAX_CATEGORIES = 6;
 const IMAGE_MAX_SIDE = 1600;
+const VIDEO_MAX_MB = 50;
 
 let quiz;
 let board = 0;
@@ -46,37 +47,61 @@ function readImage(file) {
   });
 }
 
+// Video prüfen: nicht zu groß und vom Browser abspielbar.
+function readVideo(file) {
+  if (file.size > VIDEO_MAX_MB * 1024 * 1024) {
+    return Promise.reject(new Error(`Das Video ist größer als ${VIDEO_MAX_MB} MB. Bitte kürzen oder kleiner speichern.`));
+  }
+  return new Promise((resolve, reject) => {
+    const video = document.createElement('video');
+    const url = URL.createObjectURL(file);
+    video.preload = 'metadata';
+    video.onloadedmetadata = () => { URL.revokeObjectURL(url); resolve(new Blob([file], { type: file.type })); };
+    video.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Dieses Videoformat kann der Browser nicht abspielen. Am sichersten ist MP4.')); };
+    video.src = url;
+  });
+}
+
 function renderClue(clue, row) {
   const wrap = el('div', { className: 'clue' });
   const q = el('textarea', { value: clue.q, placeholder: 'Frage', oninput: () => { clue.q = q.value; scheduleSave(); } });
   const a = el('input', { type: 'text', value: clue.a, placeholder: 'Lösung', oninput: () => { clue.a = a.value; scheduleSave(); } });
-  const imgRow = el('div', { className: 'row' });
+  const mediaRow = el('div', { className: 'row' });
 
-  function renderImage() {
-    imgRow.replaceChildren();
+  // Pro Feld entweder ein Bild oder ein Video.
+  function renderMedia() {
+    mediaRow.replaceChildren();
+    const remove = label => el('button', { className: 'small', textContent: label, onclick: () => {
+      clue.img = '';
+      delete clue.video;
+      renderMedia();
+      scheduleSave();
+    } });
     if (clue.img) {
-      imgRow.append(
-        el('img', { src: clue.img, alt: 'Bild zur Frage' }),
-        el('button', { className: 'small', textContent: 'Bild entfernen', onclick: () => { clue.img = ''; renderImage(); scheduleSave(); } }),
-      );
+      mediaRow.append(el('img', { src: clue.img, alt: 'Bild zur Frage' }), remove('Bild entfernen'));
+    } else if (clue.video) {
+      mediaRow.append(el('video', { src: mediaUrl(clue.video), controls: true, muted: true, preload: 'metadata' }), remove('Video entfernen'));
     } else {
-      const input = el('input', { type: 'file', accept: 'image/*' });
+      const input = el('input', { type: 'file', accept: 'image/*,video/*' });
       input.onchange = async () => {
-        if (!input.files[0]) return;
+        const file = input.files[0];
+        if (!file) return;
         try {
-          clue.img = await readImage(input.files[0]);
-          renderImage();
+          if (file.type.startsWith('video/')) clue.video = await readVideo(file);
+          else clue.img = await readImage(file);
+          renderMedia();
           scheduleSave();
         } catch (e) {
+          input.value = '';
           setStatus(e.message, true);
         }
       };
-      imgRow.append(el('label', { textContent: 'Bild: ' }, [input]));
+      mediaRow.append(el('label', { textContent: 'Bild oder Video: ' }, [input]));
     }
   }
-  renderImage();
+  renderMedia();
 
-  wrap.append(el('strong', { textContent: clueValue(quiz, board, row) + ' Punkte' }), q, imgRow, a);
+  wrap.append(el('strong', { textContent: clueValue(quiz, board, row) + ' Punkte' }), q, mediaRow, a);
   return wrap;
 }
 
@@ -135,8 +160,28 @@ $('addCategory').onclick = () => {
   scheduleSave();
 };
 
-$('export').onclick = () => {
-  const blob = new Blob([JSON.stringify(quiz)], { type: 'application/json' });
+// Videos stecken in der Exportdatei als Text (data-URL), damit alles in einer Datei bleibt.
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function mapVideos(q, convert) {
+  for (const b of q.boards) for (const c of b.categories) for (const clue of c.clues) {
+    if (clue.video) clue.video = await convert(clue.video);
+  }
+  return q;
+}
+
+$('export').onclick = async () => {
+  setStatus('Exportiere …');
+  const data = await mapVideos(structuredClone(quiz), blobToDataUrl);
+  const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+  setStatus('Exportiert');
   const a = el('a', { href: URL.createObjectURL(blob), download: 'quiz.json' });
   a.click();
   URL.revokeObjectURL(a.href);
@@ -154,7 +199,7 @@ $('import').onchange = async () => {
   }
   if (!isValidQuiz(data)) return setStatus('Die Datei ist keine Quiz-Datei.', true);
   if (!confirm('Alle aktuellen Fragen durch die Datei ersetzen?')) return;
-  quiz = upgradeQuiz(data);
+  quiz = await mapVideos(upgradeQuiz(data), v => typeof v === 'string' ? fetch(v).then(r => r.blob()) : v);
   board = 0;
   render();
   await saveQuiz(quiz);

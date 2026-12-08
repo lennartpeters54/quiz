@@ -15,7 +15,7 @@ main > .board { flex: 1; min-height: 0; }
 .clue .label { font-size: 2.6vh; color: var(--muted); text-transform: uppercase; letter-spacing: .15em; }
 .clue .question { font-size: 5.2vh; font-weight: 700; line-height: 1.25; white-space: pre-wrap; max-width: 75vw; }
 .clue.with-img .question { font-size: 3.8vh; }
-.clue img { min-height: 0; flex: 1 1 auto; max-width: 80vw; object-fit: contain; border-radius: 8px; }
+.clue img, .clue video { min-height: 0; flex: 1 1 auto; max-width: 80vw; object-fit: contain; border-radius: 8px; }
 .clue .who { font-size: 3vh; font-weight: 700; padding: .5vh 1.5vw; border-radius: 999px; background: var(--c); color: var(--bg); }
 .clue .solution { font-size: 4.2vh; background: var(--panel); border-radius: 12px; padding: 1.5vh 2.5vw; }
 .clue .solution b { color: var(--gold); font-family: var(--serif); font-variant-numeric: lining-nums; }

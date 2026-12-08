@@ -21,14 +21,47 @@ function renderClue(s) {
   const parts = [el('div', { className: 'label', textContent: `${cat.name} · ${c.value}` })];
   if (clue.q) parts.push(el('div', { className: 'question', textContent: clue.q }));
   if (clue.img) parts.push(el('img', { src: clue.img, alt: '' }));
+  if (clue.video) parts.push(videoFor(`${s.round}-${c.c}-${c.row}`, clue.video));
   if (answering) {
     const who = el('div', { className: 'who', textContent: c.revealed ? `${answering.name}: richtig!` : `${answering.name} antwortet` });
     who.style.setProperty('--c', answering.color);
     parts.push(who);
   }
   if (c.revealed) parts.push(el('div', { className: 'solution' }, [el('b', { textContent: clue.a || '–' })]));
-  return el('div', { className: 'clue' + (clue.img ? ' with-img' : '') }, parts);
+  return el('div', { className: 'clue' + (clue.img || clue.video ? ' with-img' : '') }, parts);
 }
+
+// Das Videoelement bleibt pro Frage dasselbe, damit ein Buzz die Wiedergabe nicht unterbricht.
+let video = null;
+function videoFor(key, blob) {
+  if (!video || video.dataset.key !== key) {
+    if (video) URL.revokeObjectURL(video.src);
+    video = el('video', { src: URL.createObjectURL(blob), preload: 'auto', playsInline: true });
+    video.dataset.key = key;
+  }
+  return video;
+}
+
+async function playVideo() {
+  try {
+    video.muted = false;
+    await video.play();
+  } catch {
+    // Ohne vorherigen Klick im Fernseherfenster erlaubt der Browser nur stumme Wiedergabe.
+    video.muted = true;
+    await video.play();
+    channel.postMessage({ type: 'video-status', text: 'Video läuft ohne Ton: einmal ins Fernseherfenster klicken (z. B. auf „Vollbild“), dann geht es mit Ton.' });
+  }
+}
+
+channel.addEventListener('message', e => {
+  if (e.data.type !== 'video' || !video || !video.isConnected) return;
+  if (e.data.action === 'pause') video.pause();
+  else {
+    if (e.data.action === 'restart') video.currentTime = 0;
+    playVideo();
+  }
+});
 
 function renderEnd(s) {
   return el('div', { className: 'end' }, [

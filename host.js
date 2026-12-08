@@ -181,6 +181,10 @@ function startPeer() {
 // ---------- Fernseherfenster ----------
 
 channel.onmessage = e => { if (e.data.type === 'hello' && s) update({ render: false }); };
+function videoCommand(action) { channel.postMessage({ type: 'video', action }); }
+channel.addEventListener('message', e => {
+  if (e.data.type === 'video-status') setNet(e.data.text);
+});
 function openShow() { window.open('show.html' + location.search, 'quiz-show'); }
 
 // ---------- Lobby ----------
@@ -318,6 +322,12 @@ function renderClue() {
       el('div', { className: 'label', textContent: `${cat.name} · ${c.value}` }),
       clue.q ? el('div', { className: 'question', textContent: clue.q }) : '',
       clue.img ? el('img', { src: clue.img, alt: 'Bild zur Frage' }) : '',
+      clue.video ? el('div', { className: 'row' }, [
+        el('span', { className: 'muted', textContent: 'Video auf dem Fernseher:' }),
+        el('button', { textContent: 'Abspielen', onclick: () => videoCommand('play') }),
+        el('button', { textContent: 'Pause', onclick: () => videoCommand('pause') }),
+        el('button', { textContent: 'Von vorn', onclick: () => videoCommand('restart') }),
+      ]) : '',
       el('div', { className: 'solution' }, [el('span', { className: 'muted', textContent: 'Lösung: ' }), el('b', { textContent: clue.a || '–' })]),
     ]),
     el('div', { className: 'side' }, [

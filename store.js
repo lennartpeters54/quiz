@@ -56,9 +56,9 @@ function clueValue(quiz, boardIndex, row) {
   return quiz.boards[boardIndex].values[row];
 }
 
-// Ein Feld zählt nur, wenn es eine Frage oder ein Bild hat.
+// Ein Feld zählt nur, wenn es eine Frage, ein Bild oder ein Video hat.
 function isClueFilled(clue) {
-  return Boolean(clue.q.trim() || clue.img);
+  return Boolean(clue.q.trim() || clue.img || clue.video);
 }
 
 function isValidQuiz(q) {

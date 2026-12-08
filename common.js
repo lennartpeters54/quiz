@@ -32,6 +32,13 @@ function qrImage(text) {
   return el('img', { src: qr.createDataURL(8, 2), alt: 'QR-Code zum Beitreten', className: 'qr' });
 }
 
+// Gespeicherte Videos (Blobs) als abspielbare Adresse, je Video nur einmal erzeugt.
+const mediaUrls = new WeakMap();
+function mediaUrl(blob) {
+  if (!mediaUrls.has(blob)) mediaUrls.set(blob, URL.createObjectURL(blob));
+  return mediaUrls.get(blob);
+}
+
 function playerById(s, id) { return s.players.find(p => p.id === id); }
 
 function clueOf(s) {
