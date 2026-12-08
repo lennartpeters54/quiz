@@ -1,0 +1,22 @@
+html, body { min-height: 100%; }
+body { min-height: 100vh; min-height: 100dvh; }
+.screen { max-width: 26rem; margin: 0 auto; padding: 1.75rem 1.25rem; display: flex; flex-direction: column; gap: .75rem; min-height: 100vh; min-height: 100dvh; }
+#joinForm h1 { margin-bottom: .5rem; }
+#joinForm input { font-size: 1.25rem; min-height: 48px; }
+#room { text-transform: uppercase; letter-spacing: .2em; font-family: var(--serif); font-variant-numeric: lining-nums; }
+#joinForm button { margin-top: .5rem; min-height: 52px; font-size: 1.15rem; }
+#game { align-items: center; gap: 1rem; }
+.me { align-self: stretch; display: flex; align-items: center; gap: .5rem; font-size: 1.15rem; }
+.me .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--c); flex: none; }
+.me .pts { margin-left: auto; font-family: var(--serif); font-variant-numeric: lining-nums; font-size: 1.25rem; color: var(--gold); }
+.label { color: var(--muted); text-align: center; min-height: 1.4em; }
+.buzz {
+  margin-top: 2rem; width: min(70vw, 240px); height: min(70vw, 240px); border-radius: 50%;
+  border: 8px solid #FFFFFF; background: var(--gold); color: var(--bg);
+  font-family: var(--serif); font-variant-numeric: lining-nums; font-size: 2.2rem; text-transform: uppercase; touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent; user-select: none;
+}
+.buzz:active:not(:disabled) { transform: scale(.96); }
+.buzz:disabled { opacity: 1; background: var(--panel); color: var(--muted); border-color: #2B6E55; }
+.buzz.mine { background: var(--c); color: var(--bg); border-color: #FFFFFF; }
+.status { margin-top: auto; color: var(--muted); text-align: center; font-size: 1.05rem; }

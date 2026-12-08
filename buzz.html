@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Buzzer · Quiz</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Lato:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="buzz.css">
+</head>
+<body class="snow">
+<form id="joinForm" class="screen">
+  <h1>Mitspielen</h1>
+  <label for="room">Raumcode</label>
+  <input id="room" type="text" autocomplete="off" autocapitalize="characters" maxlength="4" required>
+  <label for="name">Dein Name</label>
+  <input id="name" type="text" autocomplete="nickname" maxlength="20" required>
+  <button class="gold" type="submit">Beitreten</button>
+  <p id="joinMsg" class="muted" role="status"></p>
+</form>
+<div id="game" class="screen" hidden>
+  <div class="me"><span class="dot" id="dot"></span><b id="myName"></b><span id="myScore" class="pts"></span></div>
+  <div id="label" class="label"></div>
+  <button id="buzz" type="button" class="buzz" disabled>Buzz</button>
+  <p id="status" class="status" role="status"></p>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js" integrity="sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu" crossorigin="anonymous"></script>
+<script src="store.js"></script>
+<script src="common.js"></script>
+<script src="buzz.js"></script>
+</body>
+</html>
