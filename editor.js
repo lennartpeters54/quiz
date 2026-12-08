@@ -62,54 +62,58 @@ function readVideo(file) {
   });
 }
 
-function renderClue(clue, row) {
-  const wrap = el('div', { className: 'clue' });
-  const q = el('textarea', { value: clue.q, placeholder: 'Frage', oninput: () => { clue.q = q.value; scheduleSave(); } });
-  const a = el('input', { type: 'text', value: clue.a, placeholder: 'Lösung', oninput: () => { clue.a = a.value; scheduleSave(); } });
-  const mediaRow = el('div', { className: 'row' });
-
-  // Pro Feld entweder ein Bild oder ein Video.
-  function renderMedia() {
-    mediaRow.replaceChildren();
-    const remove = label => el('button', { className: 'small', textContent: label, onclick: () => {
-      clue.img = '';
-      delete clue.video;
-      renderMedia();
+// Bild oder Video für Frage (img/video) oder Lösung (aImg/aVideo).
+function mediaEditor(clue, imgKey, videoKey, title) {
+  const row = el('div', { className: 'row' });
+  function draw() {
+    row.replaceChildren();
+    const remove = text => el('button', { className: 'small', textContent: text, onclick: () => {
+      clue[imgKey] = '';
+      delete clue[videoKey];
+      draw();
       scheduleSave();
     } });
-    if (clue.img) {
-      mediaRow.append(el('img', { src: clue.img, alt: 'Bild zur Frage' }), remove('Bild entfernen'));
-    } else if (clue.video) {
-      mediaRow.append(el('video', { src: mediaUrl(clue.video), controls: true, muted: true, preload: 'metadata' }), remove('Video entfernen'));
+    if (clue[imgKey]) {
+      row.append(el('img', { src: clue[imgKey], alt: title }), remove('Bild entfernen'));
+    } else if (clue[videoKey]) {
+      row.append(el('video', { src: mediaUrl(clue[videoKey]), controls: true, muted: true, preload: 'metadata' }), remove('Video entfernen'));
     } else {
       const input = el('input', { type: 'file', accept: 'image/*,video/*' });
       input.onchange = async () => {
         const file = input.files[0];
         if (!file) return;
         try {
-          if (file.type.startsWith('video/')) clue.video = await readVideo(file);
-          else clue.img = await readImage(file);
-          renderMedia();
+          if (file.type.startsWith('video/')) clue[videoKey] = await readVideo(file);
+          else clue[imgKey] = await readImage(file);
+          draw();
           scheduleSave();
         } catch (e) {
           input.value = '';
           setStatus(e.message, true);
         }
       };
-      mediaRow.append(el('label', { textContent: 'Bild oder Video: ' }, [input]));
+      row.append(el('label', { textContent: title + ': ' }, [input]));
     }
   }
-  renderMedia();
+  draw();
+  return row;
+}
 
-  wrap.append(el('strong', { textContent: clueValue(quiz, board, row) + ' Punkte' }), q, mediaRow, a);
-  return wrap;
+function renderClue(clue, label) {
+  const q = el('textarea', { value: clue.q, placeholder: 'Frage', oninput: () => { clue.q = q.value; scheduleSave(); } });
+  const a = el('input', { type: 'text', value: clue.a, placeholder: 'Lösung', oninput: () => { clue.a = a.value; scheduleSave(); } });
+  return el('div', { className: 'clue' }, [
+    label, q,
+    mediaEditor(clue, 'img', 'video', 'Bild oder Video zur Frage'),
+    a,
+    mediaEditor(clue, 'aImg', 'aVideo', 'Bild oder Video zur Lösung'),
+  ]);
 }
 
 function render() {
   $('tab0').disabled = board === 0;
   $('tab1').disabled = board === 1;
-  $('boardTitle').textContent = board === 0 ? 'Board 1' : 'Board 2 (doppelte Punkte)';
-  renderValues();
+  $('boardTitle').textContent = board === 0 ? 'Board 1' : 'Board 2';
   const cats = quiz.boards[board].categories;
   $('categories').replaceChildren(...cats.map((cat, ci) => {
     const name = el('input', { type: 'text', value: cat.name, placeholder: 'Name der Kategorie',
@@ -120,42 +124,40 @@ function render() {
       render();
       scheduleSave();
     } });
+    const labels = cat.values.map(v => el('strong', { textContent: v + ' Punkte' }));
     return el('fieldset', { className: 'panel' }, [
       el('legend', { textContent: 'Kategorie ' + (ci + 1) }),
       el('div', { className: 'row' }, [name, remove]),
-      ...cat.clues.map(renderClue),
+      renderValues(cat, labels),
+      ...cat.clues.map((clue, row) => renderClue(clue, labels[row])),
     ]);
   }));
   $('addCategory').disabled = cats.length >= MAX_CATEGORIES;
 }
 
-// Punkte pro Zeile: auf Board 1 frei wählbar, auf Board 2 fest.
-function renderValues() {
-  const values = quiz.boards[board].values;
-  if (board === 1) {
-    $('values').replaceChildren(el('span', { className: 'muted', textContent: `Punkte pro Zeile: ${values.join(' · ')}` }));
-    return;
-  }
-  $('values').replaceChildren(el('span', { className: 'muted', textContent: 'Punkte pro Zeile:' }), ...values.map((v, row) => {
-    const input = el('input', { type: 'number', min: 10, step: 10, value: v, required: true, attrs: { 'aria-label': `Punkte Zeile ${row + 1}` } });
-    input.onchange = () => {
-      const n = Math.round(Number(input.value) / 10) * 10;
-      if (!(n >= 10)) { input.value = values[row]; return setStatus('Punkte müssen mindestens 10 sein.', true); }
-      values[row] = n;
-      input.value = n;
-      document.querySelectorAll('#categories .clue strong').forEach((label, i) => {
-        if (i % values.length === row) label.textContent = n + ' Punkte';
-      });
-      scheduleSave();
-    };
-    return input;
-  }));
+// Punkte dieser Kategorie, eine Zahl pro Zeile.
+function renderValues(cat, labels) {
+  return el('div', { className: 'row values' }, [
+    el('span', { className: 'muted', textContent: 'Punkte:' }),
+    ...cat.values.map((v, row) => {
+      const input = el('input', { type: 'number', min: 10, step: 10, value: v, required: true, attrs: { 'aria-label': `Punkte Zeile ${row + 1}` } });
+      input.onchange = () => {
+        const n = Math.round(Number(input.value) / 10) * 10;
+        if (!(n >= 10)) { input.value = cat.values[row]; return setStatus('Punkte müssen mindestens 10 sein.', true); }
+        cat.values[row] = n;
+        input.value = n;
+        labels[row].textContent = n + ' Punkte';
+        scheduleSave();
+      };
+      return input;
+    }),
+  ]);
 }
 
 $('tab0').onclick = () => { board = 0; render(); };
 $('tab1').onclick = () => { board = 1; render(); };
 $('addCategory').onclick = () => {
-  quiz.boards[board].categories.push(emptyCategory(quiz.boards[board].values.length));
+  quiz.boards[board].categories.push(emptyCategory(quiz.boards[board].values));
   render();
   scheduleSave();
 };
@@ -172,7 +174,7 @@ function blobToDataUrl(blob) {
 
 async function mapVideos(q, convert) {
   for (const b of q.boards) for (const c of b.categories) for (const clue of c.clues) {
-    if (clue.video) clue.video = await convert(clue.video);
+    for (const k of ['video', 'aVideo']) if (clue[k]) clue[k] = await convert(clue[k]);
   }
   return q;
 }

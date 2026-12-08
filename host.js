@@ -43,7 +43,7 @@ function startGame() {
 }
 
 function pick(c, row) {
-  s.clue = { c, row, value: clueValue(s.quiz, s.round, row), answering: s.players[s.turn].id, wrong: [], buzzOpen: false, revealed: false };
+  s.clue = { c, row, value: clueValue(s.quiz, s.round, c, row), answering: s.players[s.turn].id, wrong: [], buzzOpen: false, revealed: false };
   s.phase = 'clue';
   update();
 }
@@ -322,13 +322,22 @@ function renderClue() {
       el('div', { className: 'label', textContent: `${cat.name} · ${c.value}` }),
       clue.q ? el('div', { className: 'question', textContent: clue.q }) : '',
       clue.img ? el('img', { src: clue.img, alt: 'Bild zur Frage' }) : '',
-      clue.video ? el('div', { className: 'row' }, [
+      clue.video && !(c.revealed && (clue.aImg || clue.aVideo)) ? el('div', { className: 'row' }, [
         el('span', { className: 'muted', textContent: 'Video auf dem Fernseher:' }),
         el('button', { textContent: 'Abspielen', onclick: () => videoCommand('play') }),
         el('button', { textContent: 'Pause', onclick: () => videoCommand('pause') }),
         el('button', { textContent: 'Von vorn', onclick: () => videoCommand('restart') }),
       ]) : '',
       el('div', { className: 'solution' }, [el('span', { className: 'muted', textContent: 'Lösung: ' }), el('b', { textContent: clue.a || '–' })]),
+      clue.aImg ? el('img', { src: clue.aImg, alt: 'Bild zur Lösung' }) : '',
+      clue.aVideo ? el('div', { className: 'row' }, [
+        el('span', { className: 'muted', textContent: c.revealed ? 'Lösungsvideo auf dem Fernseher:' : 'Lösungsvideo (nach dem Auflösen)' }),
+        ...(c.revealed ? [
+          el('button', { textContent: 'Abspielen', onclick: () => videoCommand('play') }),
+          el('button', { textContent: 'Pause', onclick: () => videoCommand('pause') }),
+          el('button', { textContent: 'Von vorn', onclick: () => videoCommand('restart') }),
+        ] : []),
+      ]) : '',
     ]),
     el('div', { className: 'side' }, [
       who,

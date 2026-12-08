@@ -20,15 +20,20 @@ function renderClue(s) {
   const answering = c.answering && playerById(s, c.answering);
   const parts = [el('div', { className: 'label', textContent: `${cat.name} · ${c.value}` })];
   if (clue.q) parts.push(el('div', { className: 'question', textContent: clue.q }));
-  if (clue.img) parts.push(el('img', { src: clue.img, alt: '' }));
-  if (clue.video) parts.push(videoFor(`${s.round}-${c.c}-${c.row}`, clue.video));
+  // Nach der Auflösung ersetzt ein Lösungsbild oder -video das Bild/Video der Frage.
+  const key = `${s.round}-${c.c}-${c.row}`;
+  const answerMedia = c.revealed && (clue.aImg || clue.aVideo);
+  const img = answerMedia ? clue.aImg : clue.img;
+  const vid = answerMedia ? clue.aVideo : clue.video;
+  if (img) parts.push(el('img', { src: img, alt: '' }));
+  if (vid) parts.push(videoFor(key + (answerMedia ? '-a' : ''), vid));
   if (answering) {
     const who = el('div', { className: 'who', textContent: c.revealed ? `${answering.name}: richtig!` : `${answering.name} antwortet` });
     who.style.setProperty('--c', answering.color);
     parts.push(who);
   }
   if (c.revealed) parts.push(el('div', { className: 'solution' }, [el('b', { textContent: clue.a || '–' })]));
-  return el('div', { className: 'clue' + (clue.img || clue.video ? ' with-img' : '') }, parts);
+  return el('div', { className: 'clue' + (img || vid ? ' with-img' : '') }, parts);
 }
 
 // Das Videoelement bleibt pro Frage dasselbe, damit ein Buzz die Wiedergabe nicht unterbricht.

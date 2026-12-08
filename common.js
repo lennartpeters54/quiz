@@ -46,7 +46,7 @@ function clueOf(s) {
   return { cat, clue: cat.clues[s.clue.row] };
 }
 
-function roundTitle(s) { return s.round === 0 ? 'Runde 1' : 'Runde 2 · doppelte Punkte'; }
+function roundTitle(s) { return s.round === 0 ? 'Runde 1' : 'Runde 2'; }
 
 // Board als Raster. onPick macht die Felder klickbar (Moderator).
 function renderBoard(s, onPick) {
@@ -59,7 +59,7 @@ function renderBoard(s, onPick) {
   for (let row = 0; row < rows; row++) {
     cats.forEach((cat, c) => {
       const open = isClueFilled(cat.clues[row]) && !s.used[`${s.round}-${c}-${row}`];
-      const value = clueValue(s.quiz, s.round, row);
+      const value = clueValue(s.quiz, s.round, c, row);
       const cell = el(onPick ? 'button' : 'div', {
         className: 'cell' + (open ? '' : ' used'),
         textContent: open ? value : '',

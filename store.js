@@ -30,30 +30,31 @@ async function dbSet(key, value) {
   });
 }
 
-// Quiz: 2 Boards. Board 1: 4 Zeilen mit frei wählbaren Punkten, Board 2: 5 Zeilen mit 200–1000.
-// Jede Kategorie hat pro Zeile ein Feld (Frage, Bild, Lösung).
+// Quiz: 2 Boards. Board 1: 4 Zeilen (Standard 100–400), Board 2: 5 Zeilen (Standard 200–1000).
+// Jede Kategorie hat eigene Punkte pro Zeile und pro Zeile ein Feld (Frage, Bild/Video, Lösung).
+// board.values sind die Vorgabe für neue Kategorien und legen die Zeilenzahl fest.
 const DEFAULT_CATEGORIES = 5;
 const BOARD1_VALUES = [100, 200, 300, 400];
 const BOARD2_VALUES = [200, 400, 600, 800, 1000];
 
 function emptyClue() { return { q: '', img: '', a: '' }; }
 
-function emptyCategory(rows) {
-  return { name: '', clues: Array.from({ length: rows }, emptyClue) };
+function emptyCategory(values) {
+  return { name: '', values: [...values], clues: values.map(emptyClue) };
 }
 
 function emptyQuiz() {
   return {
-    version: 2,
+    version: 3,
     boards: [BOARD1_VALUES, BOARD2_VALUES].map(values => ({
       values: [...values],
-      categories: Array.from({ length: DEFAULT_CATEGORIES }, () => emptyCategory(values.length)),
+      categories: Array.from({ length: DEFAULT_CATEGORIES }, () => emptyCategory(values)),
     })),
   };
 }
 
-function clueValue(quiz, boardIndex, row) {
-  return quiz.boards[boardIndex].values[row];
+function clueValue(quiz, boardIndex, c, row) {
+  return quiz.boards[boardIndex].categories[c].values[row];
 }
 
 // Ein Feld zählt nur, wenn es eine Frage, ein Bild oder ein Video hat.
@@ -67,16 +68,21 @@ function isValidQuiz(q) {
       b.categories.every(c => typeof c.name === 'string' && Array.isArray(c.clues))));
 }
 
-// Ältere Quizze (5 Zeilen auf beiden Boards, feste Werte) ins neue Format bringen.
-// Steht auf Board 1 schon etwas in der 5. Zeile, bleibt sie erhalten (mit 500 Punkten).
+// Ältere Quizze ins aktuelle Format bringen.
+// v1: 5 Zeilen auf beiden Boards. Steht auf Board 1 schon etwas in der 5. Zeile, bleibt sie erhalten.
+// v2: Punkte pro Board. Jede Kategorie übernimmt sie als eigene Punkte.
 function upgradeQuiz(q) {
-  if (q.version >= 2) return q;
-  const [b1, b2] = q.boards;
-  const fifthUsed = b1.categories.some(c => c.clues[4] && isClueFilled(c.clues[4]));
-  b1.values = fifthUsed ? [...BOARD1_VALUES, 500] : [...BOARD1_VALUES];
-  b1.categories.forEach(c => { c.clues = c.clues.slice(0, b1.values.length); });
-  b2.values = [...BOARD2_VALUES];
-  q.version = 2;
+  if (!(q.version >= 2)) {
+    const [b1, b2] = q.boards;
+    const fifthUsed = b1.categories.some(c => c.clues[4] && isClueFilled(c.clues[4]));
+    b1.values = fifthUsed ? [...BOARD1_VALUES, 500] : [...BOARD1_VALUES];
+    b1.categories.forEach(c => { c.clues = c.clues.slice(0, b1.values.length); });
+    b2.values = [...BOARD2_VALUES];
+  }
+  if (!(q.version >= 3)) {
+    q.boards.forEach(b => b.categories.forEach(c => { c.values = [...b.values]; }));
+  }
+  q.version = 3;
   return q;
 }
 
