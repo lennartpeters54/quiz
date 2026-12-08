@@ -4,7 +4,8 @@ let quiz;         // Fragen aus dem Editor
 let peer;
 let peerRetries = 0;
 const conns = new Map();   // Spieler-ID → Handy-Verbindung
-const channel = new BroadcastChannel('quiz');
+const screens = new Set();  // verbundene Fernseher
+let wakeLock = null;
 const $ = id => document.getElementById(id);
 
 function newRoom() {
@@ -20,7 +21,7 @@ function newSession() {
 function update({ render: doRender = true } = {}) {
   saveSession(s).catch(e => setNet('Speichern fehlgeschlagen: ' + e.message));
   if (doRender) render();
-  channel.postMessage({ type: 'state', s, joinUrl: joinUrl(s.room) });
+  for (const screen of screens) sendToScreen(screen);
   for (const [pid, conn] of conns) if (conn.open) conn.send(phoneState(pid));
 }
 
@@ -160,8 +161,13 @@ function startPeer() {
   peer = new Peer(PEER_PREFIX + s.room, peerOptions());
   peer.on('open', () => { peerRetries = 0; setNet('Handys können beitreten.'); });
   peer.on('connection', conn => {
-    conn.on('data', msg => onPhoneData(conn, msg));
+    conn.on('data', msg => {
+      if (msg.t === 'screen') addScreen(conn);
+      else if (msg.t === 'video-status') setNet(msg.text);
+      else onPhoneData(conn, msg);
+    });
     conn.on('close', () => {
+      screens.delete(conn);
       if (conns.get(conn.pid) === conn) conns.delete(conn.pid);
       if (s.phase === 'lobby') render();
     });
@@ -178,14 +184,86 @@ function startPeer() {
   });
 }
 
-// ---------- Fernseherfenster ----------
+// ---------- Fernseher ----------
+// Der Fernseher bekommt das Quiz ohne Lösungstexte. Bilder und Videos gehen einzeln hinterher,
+// die der aktuellen Frage zuerst. Die Lösung kommt erst mit der Auflösung.
 
-channel.onmessage = e => { if (e.data.type === 'hello' && s) update({ render: false }); };
-function videoCommand(action) { channel.postMessage({ type: 'video', action }); }
-channel.addEventListener('message', e => {
-  if (e.data.type === 'video-status') setNet(e.data.text);
-});
-function openShow() { window.open('show.html' + location.search, 'quiz-show'); }
+const MEDIA_FIELDS = ['img', 'video', 'aImg', 'aVideo'];
+
+function quizForScreen(quiz) {
+  const media = [];
+  const boards = quiz.boards.map((b, bi) => ({
+    values: b.values,
+    categories: b.categories.map((cat, ci) => ({
+      name: cat.name,
+      values: cat.values,
+      clues: cat.clues.map((clue, row) => {
+        const out = { q: clue.q, a: '' };
+        for (const f of MEDIA_FIELDS) {
+          if (!clue[f]) continue;
+          const key = `@${bi}-${ci}-${row}-${f}`;
+          out[f] = key;
+          media.push({ key, value: clue[f], first: s.clue && s.round === bi && s.clue.c === ci && s.clue.row === row });
+        }
+        return out;
+      }),
+    })),
+  }));
+  media.sort((x, y) => y.first - x.first);
+  return { quiz: { version: quiz.version, boards }, media };
+}
+
+async function sendQuiz(screen) {
+  screen.sentQuiz = s.quiz;
+  if (!s.quiz) return;
+  const { quiz, media } = quizForScreen(s.quiz);
+  screen.send({ t: 'quiz', quiz });
+  for (const m of media) {
+    if (!screen.open || screen.sentQuiz !== s.quiz) return;
+    const data = typeof m.value === 'string' ? m.value : await m.value.arrayBuffer();
+    screen.send({ t: 'media', key: m.key, data, type: typeof m.value === 'string' ? '' : m.value.type });
+  }
+}
+
+function sendToScreen(screen) {
+  if (!screen.open) return;
+  if (screen.sentQuiz !== s.quiz) sendQuiz(screen);
+  const answer = s.phase === 'clue' && s.clue.revealed ? clueOf(s).clue.a : '';
+  screen.send({ t: 'state', s: Object.assign({}, s, { quiz: null }), answer, joinUrl: joinUrl(s.room) });
+}
+
+function addScreen(conn) {
+  screens.add(conn);
+  conn.sentQuiz = undefined;
+  sendToScreen(conn);
+  if (s.phase === 'lobby') render();
+}
+
+function videoCommand(action) {
+  for (const screen of screens) if (screen.open) screen.send({ t: 'video', action });
+}
+
+function showUrl() {
+  const url = new URL('tv.html', location.href);
+  url.search = location.search;
+  url.searchParams.set('room', s.room);
+  return url.href;
+}
+
+// Kurze Adresse zum Eintippen auf dem Fernseher (GitHub Pages findet tv.html auch ohne Endung).
+function tvAddress() {
+  const url = new URL('tv', location.href);
+  return url.host + url.pathname;
+}
+
+function openShow() { window.open(showUrl(), 'quiz-show'); }
+
+// Moderator-Handy: Bildschirm wach halten, solange die Seite sichtbar ist.
+async function keepAwake() {
+  if (!('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+  try { wakeLock = await navigator.wakeLock.request('screen'); } catch (e) { /* nicht erlaubt, egal */ }
+}
+document.addEventListener('visibilitychange', keepAwake);
 
 // ---------- Lobby ----------
 
@@ -256,11 +334,15 @@ function renderLobby() {
         qrImage(url),
         el('div', { className: 'code', textContent: s.room }),
         el('a', { className: 'url', href: url, target: '_blank', textContent: url }),
+        el('h2', { textContent: 'Fernseher' }),
+        el('p', { className: 'muted', textContent: 'Im Browser des Fernsehers öffnen und den Raumcode eingeben:' }),
+        el('div', { className: 'tvaddr', textContent: tvAddress() }),
+        el('div', { className: 'muted', textContent: screens.size ? `${screens.size} Fernseher verbunden` : 'Noch kein Fernseher verbunden' }),
       ]),
     ]),
     el('div', { className: 'row' }, [
       el('button', { id: 'start', className: 'gold', textContent: 'Spiel starten', onclick: startGame }),
-      el('button', { textContent: 'Fernseherfenster öffnen', onclick: openShow }),
+      el('button', { textContent: 'Fernseher hier öffnen', onclick: openShow }),
       el('span', { id: 'startHint', className: 'muted' }),
     ]),
   );
@@ -288,7 +370,7 @@ function renderTop() {
       s.phase === 'end' ? '' : el('span', { className: 'muted' }, ['Am Zug: ', el('b', { textContent: picker.name })]),
     ]),
     el('div', { className: 'row' }, [
-      el('button', { textContent: 'Fernseherfenster öffnen', onclick: openShow }),
+      el('button', { textContent: 'Fernseher hier öffnen', onclick: openShow }),
       s.phase === 'board' ? el('button', { textContent: isLast ? 'Spiel beenden' : 'Weiter zu Board 2', onclick: () => {
         if (!confirm(isLast ? 'Spiel jetzt beenden und Rangliste zeigen?' : 'Board 1 beenden und zu Board 2 wechseln?')) return;
         nextRound();
@@ -385,4 +467,5 @@ function render() {
   s = (await loadSession()) || newSession();
   update();
   startPeer();
+  keepAwake();
 })();

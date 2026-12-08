@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fernseher · Quiz</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Lato:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tv.css">
+</head>
+<body class="snow">
+<form id="joinForm" class="tvjoin">
+  <div class="ribbon"></div>
+  <h1>Fernseher verbinden</h1>
+  <label for="room">Raumcode vom Moderator</label>
+  <input id="room" type="text" autocomplete="off" autocapitalize="characters" maxlength="4" required>
+  <button class="gold" type="submit">Verbinden</button>
+  <p id="joinMsg" class="muted" role="status"></p>
+</form>
+<div id="tv" hidden>
+  <div class="ribbon"></div>
+  <div class="bar"><div id="title" class="title"></div><div class="row"><div id="info" class="info"></div><button id="fullscreen" type="button" class="small">Vollbild</button></div></div>
+  <main id="main"></main>
+  <div id="scores"></div>
+</div>
+<script src="lib/peerjs.legacy.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@2.0.4/dist/qrcode.js" integrity="sha384-e9EFD6BGC90bkW9aDV5xbbBfzwN7G8YImHao2lfLVKV/hPB0E0go+H3I64h7oHtA" crossorigin="anonymous"></script>
+<script src="store.js"></script>
+<script src="common.js"></script>
+<script src="tv.js"></script>
+</body>
+</html>
