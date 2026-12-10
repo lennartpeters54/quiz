@@ -53,7 +53,7 @@ function anyoneLeft() { return s.players.some(p => !s.clue.wrong.includes(p.id))
 
 function correct() {
   playerById(s, s.clue.answering).score += s.clue.value;
-  Object.assign(s.clue, { revealed: true, buzzOpen: false });
+  Object.assign(s.clue, { revealed: true, buzzOpen: false, zoom: false });
   update();
 }
 
@@ -71,7 +71,7 @@ function releaseBuzzer() {
 }
 
 function reveal() {
-  Object.assign(s.clue, { revealed: true, buzzOpen: false, answering: null });
+  Object.assign(s.clue, { revealed: true, buzzOpen: false, answering: null, zoom: false });
   update();
 }
 
@@ -399,6 +399,8 @@ function renderClue() {
   if (c.revealed && answering) who.textContent = `${answering.name}: richtig!`;
 
   const judging = Boolean(answering) && !c.revealed;
+  // Das Bild, das der Fernseher gerade zeigt (nach der Auflösung ersetzt Lösungsbild/-video das der Frage).
+  const tvImg = c.revealed && (clue.aImg || clue.aVideo) ? clue.aImg : clue.img;
   return el('div', { className: 'clue-view panel' }, [
     el('div', { className: 'side' }, [
       el('div', { className: 'label', textContent: `${cat.name} · ${c.value}` }),
@@ -423,6 +425,7 @@ function renderClue() {
     ]),
     el('div', { className: 'side' }, [
       who,
+      tvImg ? el('button', { textContent: c.zoom ? 'Bild klein' : 'Bild groß', attrs: { 'aria-pressed': String(Boolean(c.zoom)) }, onclick: () => { c.zoom = !c.zoom; update(); } }) : '',
       el('div', { className: 'row' }, [
         el('button', { className: 'ok', textContent: `Richtig +${c.value}`, disabled: !judging, onclick: correct }),
         el('button', { className: 'bad', textContent: `Falsch −${c.value / 2}`, disabled: !judging, onclick: wrong }),

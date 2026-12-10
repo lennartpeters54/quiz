@@ -93,12 +93,19 @@ function renderClue(s) {
   const vidKey = answerMedia ? clue.aVideo : clue.video;
   if (imgKey) parts.push(media[imgKey] ? el('img', { src: media[imgKey], alt: '' }) : loading());
   if (vidKey) parts.push(media[vidKey] ? videoFor(vidKey, media[vidKey]) : loading());
+  let who = null;
   if (answering) {
-    const who = el('div', { className: 'who', textContent: c.revealed ? `${answering.name}: richtig!` : `${answering.name} antwortet` });
+    who = el('div', { className: 'who', textContent: c.revealed ? `${answering.name}: richtig!` : `${answering.name} antwortet` });
     who.style.setProperty('--c', answering.color);
     parts.push(who);
   }
   if (c.revealed) parts.push(el('div', { className: 'solution' }, [el('b', { textContent: last.answer || '–' })]));
+  // Großansicht vom Moderator: nur das Bild, darüber höchstens der Name, wer antwortet.
+  if (c.zoom && imgKey && media[imgKey]) {
+    const big = [el('img', { src: media[imgKey], alt: '' })];
+    if (who) big.push(who);
+    return el('div', { className: 'clue zoom' }, big);
+  }
   return el('div', { className: 'clue' + (imgKey || vidKey ? ' with-img' : '') }, parts);
 }
 
@@ -129,6 +136,7 @@ function render() {
     : s.phase === 'board' ? renderBoard(s)
       : s.phase === 'clue' ? renderClue(s) : renderEnd(s);
   setContent($('main'), [main]);
+  $('tv').className = main.classList.contains('zoom') ? 'zoomed' : '';
   setContent($('scores'), s.phase === 'end' ? [] : [renderScores(s)]);
 }
 

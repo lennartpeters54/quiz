@@ -43,3 +43,10 @@ main > .board { flex: 1; min-height: 0; }
 .tvjoin h1 { font-size: 3rem; }
 .tvjoin input { font-size: 3rem; text-align: center; letter-spacing: .3em; text-transform: uppercase; font-family: var(--serif); min-height: 5rem; }
 .tvjoin button { font-size: 1.75rem; min-height: 4rem; }
+
+/* Großansicht: Bild füllt den Fernseher, Leiste und Punkte ausgeblendet. */
+#tv.zoomed { padding: 0; gap: 0; }
+#tv.zoomed .ribbon, #tv.zoomed .bar, #tv.zoomed #scores { display: none; }
+.clue.zoom { padding: 0; gap: 0; position: relative; background: #000; }
+.clue.zoom img { flex: 1 1 auto; width: 100%; height: 100%; max-width: none; border-radius: 0; }
+.clue.zoom .who { position: absolute; top: 2vh; left: 50%; transform: translateX(-50%); font-size: 3.4vh; box-shadow: 0 .5vh 2vh rgba(0,0,0,.5); }
